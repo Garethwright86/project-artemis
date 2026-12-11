@@ -952,6 +952,148 @@
     let pinchStartZoom = 1;
     let dragMoved = false;
     let nodesState = [];
+
+    /* ========================================================================
+       5. INIT
+       ======================================================================== */
+    window.onload = function () {
+      lucide.createIcons();
+      initStarMap();
+      renderSourcesList();
+      switchTab('starmap');
+    };
+
+    /* ========================================================================
+       6. ACCENT SWITCHER & TAB NAVIGATION
+       ======================================================================== */
+    function setAccentTheme(theme) {
+      if (theme === 'gold') {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', theme);
+      }
+
+      ['gold', 'crimson', 'steel'].forEach(t => {
+        const dot = document.getElementById('dot-' + t);
+        if (!dot) return;
+        if (t === theme) {
+          dot.classList.add('ring-2', 'ring-white/80', 'opacity-100');
+          dot.classList.remove('opacity-70');
+        } else {
+          dot.classList.remove('ring-2', 'ring-white/80');
+          dot.classList.add('opacity-70');
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['starmap', 'aihub', 'portal'].forEach(t => {
+        const view = document.getElementById('view-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        const mobBtn = document.getElementById('mob-tab-btn-' + t);
+        if (t === tab) {
+          view.classList.remove('hidden');
+          btn.classList.add('bg-accent', 'shadow-sm');
+          btn.classList.remove('text-slate-400', 'hover:text-white');
+          mobBtn.classList.add('bg-accent');
+          mobBtn.classList.remove('text-slate-400', 'bg-panel');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.remove('bg-accent', 'shadow-sm');
+          btn.classList.add('text-slate-400', 'hover:text-white');
+          mobBtn.classList.remove('bg-accent');
+          mobBtn.classList.add('text-slate-400', 'bg-panel');
+        }
+      });
+      if (tab === 'starmap') resizeCanvas();
+      lucide.createIcons();
+    }
+
+    /* ========================================================================
+       7. STAR MAP CANVAS ENGINE
+       ======================================================================== */
+    function initStarMap() {
+      canvas = document.getElementById('star-map-canvas');
+      ctx = canvas.getContext('2d');
+
+      nodesState = GRAPH_NODES.map(n => ({
+        ...n,
+        x: n.rx * 680,
+        y: n.ry * 520,
+        targetX: n.rx * 680,
+        targetY: n.ry * 520,
+        radius: n.type === 'Position' ? 24 : (n.type === 'Concept' ? 17 : 11)
+      }));
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+      canvas.addEventListener('wheel', onWheel, { passive: false });
+
+      canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+      canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+      canvas.addEventListener('touchend', onTouchEnd);
+
+      requestAnimationFrame(animateGraph);
+    }
+
+    function resizeCanvas() {
+      const container = document.getElementById('graph-container');
+      if (!container || !canvas) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (width < 640 && camera.zoom === 1) {
+        camera.zoom = 0.62;
+      }
+    }
+
+    function getVisibleNodes() {
+      return nodesState.filter(n => {
+        if (graphFilter === 'Core Positions' && n.type !== 'Position') return false;
+        if (graphFilter === 'Top Game' && n.game !== 'Top Game') return false;
+        if (graphFilter === 'Bottom Game' && n.game !== 'Bottom Game') return false;
+        if (graphFilter === 'Concepts' && n.type !== 'Concept') return false;
+        if (graphSearchQuery && !n.label.toLowerCase().includes(graphSearchQuery)) return false;
+        return true;
+      });
+    }
+
+    function onGraphSearch(val) {
+      graphSearchQuery = val.trim().toLowerCase();
+    }
+
+    function setGraphFilter(filter) {
+      graphFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.classList.add('bg-accent', 'font-semibold');
+          btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
+        } else {
+          btn.classList.remove('bg-accent', 'font-semibold');
+          btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
+        }
+      });
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - width / 2 - camera.x) / camera.zoom,
+        y: (sy - height / 2 - camera.y) / camera.zoom
+      };
+    }
+
     function findNodeAt(wx, wy, isTouch = false) {
       const visible = getVisibleNodes();
       const extraHit = (isTouch ? 26 : 10) / Math.max(camera.zoom, 0.5);
@@ -1097,140 +1239,6 @@
         isPanning = false;
         pinchStartDist = null;
       }
-    }
-
-    function getVisibleNodes() {
-      return nodesState.filter(n => {
-        if (graphFilter === 'Core Positions' && n.type !== 'Position') return false;
-        if (graphFilter === 'Top Game' && n.game !== 'Top Game') return false;
-        if (graphFilter === 'Bottom Game' && n.game !== 'Bottom Game') return false;
-        if (graphFilter === 'Concepts' && n.type !== 'Concept') return false;
-        if (graphSearchQuery && !n.label.toLowerCase().includes(graphSearchQuery)) return false;
-        return true;
-      });
-    }
-
-    function onGraphSearch(val) {
-      graphSearchQuery = val.trim().toLowerCase();
-    }
-
-    function setGraphFilter(filter) {
-      graphFilter = filter;
-      document.querySelectorAll('.filter-pill').forEach(btn => {
-        if (btn.dataset.filter === filter) {
-          btn.classList.add('bg-accent', 'font-semibold');
-          btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
-        } else {
-          btn.classList.remove('bg-accent', 'font-semibold');
-          btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
-        }
-      });
-    }
-
-    function screenToWorld(sx, sy) {
-      return {
-        x: (sx - width / 2 - camera.x) / camera.zoom,
-        y: (sy - height / 2 - camera.y) / camera.zoom
-      };
-    }
-
-    function findNodeAt(wx, wy) {
-      const visible = getVisibleNodes();
-      for (let i = visible.length - 1; i >= 0; i--) {
-        const n = visible[i];
-        const dx = wx - n.x;
-        const dy = wy - n.y;
-        const hitR = n.radius + 10;
-        if (dx * dx + dy * dy <= hitR * hitR) return n;
-      }
-      return null;
-    }
-
-    function getPointerPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    }
-
-    function onPointerDown(e) {
-      const pos = getPointerPos(e);
-      const world = screenToWorld(pos.x, pos.y);
-      const hit = findNodeAt(world.x, world.y);
-      dragMoved = false;
-      if (hit) {
-        draggingNode = hit;
-      } else {
-        isPanning = true;
-        panStart = { x: pos.x - camera.x, y: pos.y - camera.y };
-      }
-    }
-
-    function onPointerMove(e) {
-      if (currentTab !== 'starmap') return;
-      const pos = getPointerPos(e);
-      const world = screenToWorld(pos.x, pos.y);
-      if (draggingNode) {
-        draggingNode.x = world.x;
-        draggingNode.y = world.y;
-        draggingNode.targetX = world.x;
-        draggingNode.targetY = world.y;
-        dragMoved = true;
-        return;
-      }
-      if (isPanning) {
-        camera.x = pos.x - panStart.x;
-        camera.y = pos.y - panStart.y;
-        dragMoved = true;
-        return;
-      }
-      const hit = findNodeAt(world.x, world.y);
-      hoveredNodeId = hit ? hit.id : null;
-      canvas.style.cursor = hit ? 'pointer' : 'grab';
-    }
-
-    function onPointerUp() {
-      if (draggingNode && !dragMoved) openNodeDrawer(draggingNode.id);
-      draggingNode = null;
-      isPanning = false;
-    }
-
-    function onTouchStart(e) {
-      if (e.touches.length !== 1) return;
-      e.preventDefault();
-      const t = e.touches[0];
-      const rect = canvas.getBoundingClientRect();
-      const pos = { x: t.clientX - rect.left, y: t.clientY - rect.top };
-      const world = screenToWorld(pos.x, pos.y);
-      const hit = findNodeAt(world.x, world.y);
-      dragMoved = false;
-      if (hit) draggingNode = hit;
-      else {
-        isPanning = true;
-        panStart = { x: pos.x - camera.x, y: pos.y - camera.y };
-      }
-    }
-
-    function onTouchMove(e) {
-      if (e.touches.length !== 1) return;
-      e.preventDefault();
-      const t = e.touches[0];
-      const rect = canvas.getBoundingClientRect();
-      const pos = { x: t.clientX - rect.left, y: t.clientY - rect.top };
-      const world = screenToWorld(pos.x, pos.y);
-      if (draggingNode) {
-        draggingNode.x = world.x; draggingNode.y = world.y;
-        draggingNode.targetX = world.x; draggingNode.targetY = world.y;
-        dragMoved = true;
-      } else if (isPanning) {
-        camera.x = pos.x - panStart.x;
-        camera.y = pos.y - panStart.y;
-        dragMoved = true;
-      }
-    }
-
-    function onTouchEnd() {
-      if (draggingNode && !dragMoved) openNodeDrawer(draggingNode.id);
-      draggingNode = null;
-      isPanning = false;
     }
 
     function onWheel(e) {
