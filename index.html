@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>PROJECT: ARTEMIS — SBG South Shields • Grappling OS</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#0a0b0e',
+            panel: '#13161c',
+            panelborder: '#202633',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & LIVE BRAND ACCENT VARIABLES
+       Gold (#D4AF37 default), Crimson (#DC2626), Steel Blue (#38BDF8)
+       ========================================================================== */
+    :root {
+      --accent: #D4AF37;
+      --accent-rgb: 212, 175, 55;
+      --accent-soft: rgba(212, 175, 55, 0.14);
+      --accent-border: rgba(212, 175, 55, 0.45);
+      --accent-glow: rgba(212, 175, 55, 0.35);
+      --accent-text: #0a0b0e;
+    }
+
+    [data-theme="crimson"] {
+      --accent: #DC2626;
+      --accent-rgb: 220, 38, 38;
+      --accent-soft: rgba(220, 38, 38, 0.14);
+      --accent-border: rgba(220, 38, 38, 0.45);
+      --accent-glow: rgba(220, 38, 38, 0.35);
+      --accent-text: #ffffff;
+    }
+
+    [data-theme="steel"] {
+      --accent: #38BDF8;
+      --accent-rgb: 56, 189, 248;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.45);
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --accent-text: #0a0b0e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0a0b0e;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Accent utilities */
+    .text-accent { color: var(--accent); }
+    .bg-accent { background-color: var(--accent); color: var(--accent-text); }
+    .bg-accent-soft { background-color: var(--accent-soft); }
+    .border-accent { border-color: var(--accent); }
+    .border-accent-soft { border-color: var(--accent-border); }
+    .glow-accent { box-shadow: 0 0 22px var(--accent-glow); }
+
+    /* Orbital / Starfield Grid Background for Star Map */
+    .orbital-grid-bg {
+      background-color: #0a0b0e;
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), 0.05) 0%, transparent 55%),
+        radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0b0e; }
+    ::-webkit-scrollbar-thumb { background: #202633; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    /* Range Slider Styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #202633;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 12px var(--accent-glow);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Drawer Animation */
+    .drawer-panel {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Streaming Cursor */
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .stream-cursor {
+      display: inline-block;
+      width: 6px;
+      height: 14px;
+      background: var(--accent);
+      margin-left: 3px;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-void text-slate-100">
+
+  <!-- ========================================================================
+       TOP NAVIGATION BAR
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 bg-void/90 backdrop-blur-md border-b border-panelborder">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-16 gap-3">
+
+        <!-- Left: Orbital Mission Insignia + PROJECT: ARTEMIS -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent-soft flex items-center justify-center shrink-0">
+            <!-- Minimalist Orbital / Artemis Insignia SVG -->
+            <svg viewBox="0 0 24 24" class="w-5 h-5 text-accent" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)" />
+              <path d="M12 4L7.5 18.5M12 4L16.5 18.5M9.2 14h5.6" />
+              <circle cx="18.5" cy="7.5" r="1.4" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-mono font-bold tracking-tight text-white text-sm sm:text-base truncate">PROJECT: ARTEMIS</span>
+              <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-accent-soft text-accent border border-accent-soft">
+                SBG OS
+              </span>
+            </div>
+            <p class="text-[10px] font-mono tracking-wider text-slate-400 uppercase truncate">
+              SBG SOUTH SHIELDS • ONE TRIBE, ONE VIBE — FROM BEGINNER TO WINNER
+            </p>
+          </div>
+        </div>
+
+        <!-- Center: 3 Main Navigation Tabs (Desktop) -->
+        <nav class="hidden lg:flex items-center bg-panel p-1 rounded-xl border border-panelborder" aria-label="Main Tabs">
+          <button onclick="switchTab('starmap')" id="tab-btn-starmap" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all">
+            <i data-lucide="orbit" class="w-4 h-4"></i>
+            <span>1. Positional Star Map</span>
+          </button>
+          <button onclick="switchTab('aihub')" id="tab-btn-aihub" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>2. Coach AI Hub</span>
+          </button>
+          <button onclick="switchTab('portal')" id="tab-btn-portal" class="tab-btn flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>3. Member Portal</span>
+          </button>
+        </nav>
+
+        <!-- Right: 3 Discreet Brand Accent Switcher Dots -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-2 bg-panel px-3 py-1.5 rounded-full border border-panelborder" title="Live Brand Accent Switcher">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 hidden sm:inline">Accent</span>
+            <button onclick="setAccentTheme('gold')" id="dot-gold" aria-label="Gold Accent" class="w-3.5 h-3.5 rounded-full bg-[#D4AF37] ring-2 ring-white/80 transition-transform hover:scale-125"></button>
+            <button onclick="setAccentTheme('crimson')" id="dot-crimson" aria-label="Crimson Accent" class="w-3.5 h-3.5 rounded-full bg-[#DC2626] opacity-70 hover:opacity-100 transition-transform hover:scale-125"></button>
+            <button onclick="setAccentTheme('steel')" id="dot-steel" aria-label="Steel Blue Accent" class="w-3.5 h-3.5 rounded-full bg-[#38BDF8] opacity-70 hover:opacity-100 transition-transform hover:scale-125"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Tab Bar -->
+      <div class="flex lg:hidden items-center gap-1.5 pb-2.5 overflow-x-auto">
+        <button onclick="switchTab('starmap')" id="mob-tab-btn-starmap" class="mob-tab-btn flex-1 whitespace-nowrap flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+          <i data-lucide="orbit" class="w-3.5 h-3.5"></i>
+          <span>1. Star Map</span>
+        </button>
+        <button onclick="switchTab('aihub')" id="mob-tab-btn-aihub" class="mob-tab-btn flex-1 whitespace-nowrap flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>2. Coach AI</span>
+        </button>
+        <button onclick="switchTab('portal')" id="mob-tab-btn-portal" class="mob-tab-btn flex-1 whitespace-nowrap flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+          <span>3. Portal</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN CONTENT AREA
+       ======================================================================== -->
+  <main class="flex-1 flex flex-col relative">
+
+    <!-- ======================================================================
+         TAB 1: INTERACTIVE POSITIONAL STAR MAP (OBSIDIAN GRAPH)
+         ====================================================================== -->
+    <section id="view-starmap" class="flex-1 flex flex-col relative overflow-hidden" style="min-height: calc(100vh - 65px);">
+
+      <!-- Floating Top Controls -->
+      <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+
+        <!-- Filter Pills + Quick Search -->
+        <div class="flex flex-wrap items-center gap-2 pointer-events-auto max-w-full">
+          <div class="flex flex-wrap items-center gap-1 bg-panel/90 backdrop-blur-md p-1 rounded-xl border border-panelborder">
+            <button onclick="setGraphFilter('All')" data-filter="All" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-accent">All (18)</button>
+            <button onclick="setGraphFilter('Core Positions')" data-filter="Core Positions" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all">Core Positions</button>
+            <button onclick="setGraphFilter('Top Game')" data-filter="Top Game" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all">Top Game</button>
+            <button onclick="setGraphFilter('Bottom Game')" data-filter="Bottom Game" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all">Bottom Game</button>
+            <button onclick="setGraphFilter('Concepts')" data-filter="Concepts" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all">Concepts</button>
+          </div>
+
+          <div class="relative hidden md:block">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="graph-search" type="text" oninput="onGraphSearch(this.value)" placeholder="Search nodes..." class="bg-panel/90 backdrop-blur-md border border-panelborder rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-accent w-44" />
+          </div>
+        </div>
+
+        <!-- Zoom & Reset Controls -->
+        <div class="flex items-center gap-1 bg-panel/90 backdrop-blur-md p-1 rounded-xl border border-panelborder pointer-events-auto">
+          <button onclick="zoomGraph(1.18)" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" title="Zoom In">
+            <i data-lucide="zoom-in" class="w-4 h-4"></i>
+          </button>
+          <button onclick="zoomGraph(0.85)" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" title="Zoom Out">
+            <i data-lucide="zoom-out" class="w-4 h-4"></i>
+          </button>
+          <button onclick="resetGraphView()" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium text-slate-300 hover:text-white hover:bg-white/5 flex items-center gap-1.5" title="Reset View">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Reset View</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Canvas Container -->
+      <div id="graph-container" class="flex-1 w-full h-full orbital-grid-bg relative select-none" style="min-height: calc(100vh - 65px);">
+        <canvas id="star-map-canvas" class="block w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Bottom Left Legend -->
+        <div class="absolute bottom-4 left-4 z-10 hidden sm:flex items-center gap-4 bg-panel/85 backdrop-blur-md px-3.5 py-2 rounded-xl border border-panelborder text-[11px] font-mono text-slate-400 pointer-events-none">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-accent inline-block"></span> Core Position (5)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rotate-45 border border-accent inline-block"></span> Universal Concept (3)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-400 inline-block"></span> Technique (10)</span>
+          <span class="text-slate-500 border-l border-panelborder pl-3">Drag nodes • Click to inspect</span>
+        </div>
+      </div>
+
+      <!-- Slide-Over Detail Drawer (Right on Desktop, Bottom Sheet on Mobile) -->
+      <div id="node-drawer-backdrop" onclick="closeNodeDrawer()" class="fixed inset-0 bg-black/55 backdrop-blur-[2px] z-30 hidden lg:hidden"></div>
+      <aside id="node-drawer" class="drawer-panel fixed z-40 bg-panel border-panelborder shadow-2xl flex flex-col
+        bottom-0 left-0 right-0 h-[82vh] rounded-t-2xl border-t translate-y-full
+        lg:top-16 lg:bottom-0 lg:left-auto lg:right-0 lg:h-auto lg:w-[440px] lg:rounded-none lg:border-t-0 lg:border-l lg:translate-y-0 lg:translate-x-full">
+
+        <!-- Mobile Drag Bar -->
+        <div class="lg:hidden flex justify-center pt-2.5 pb-1">
+          <div class="w-10 h-1 rounded-full bg-slate-600"></div>
+        </div>
+
+        <!-- Drawer Header -->
+        <div class="px-5 py-4 border-b border-panelborder flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 mb-1.5">
+              <span id="drawer-category" class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase tracking-wider bg-accent-soft text-accent border border-accent-soft">Position</span>
+            </div>
+            <h2 id="drawer-title" class="text-xl font-bold text-white leading-tight">Closed Guard</h2>
+            <p id="drawer-summary" class="text-xs text-slate-400 mt-1 leading-relaxed"></p>
+          </div>
+          <button onclick="closeNodeDrawer()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors" aria-label="Close Drawer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Drawer Scrollable Body -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+          <!-- Embedded YouTube Video Player Area -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="play-circle" class="w-3.5 h-3.5 text-accent"></i> Video Breakdown
+              </span>
+            </div>
+
+            <div id="drawer-video-container" class="w-full aspect-video rounded-xl overflow-hidden bg-void border border-panelborder relative flex items-center justify-center">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- 3 Concise Core Mechanics / Coaching Cues -->
+          <div>
+            <h3 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+              <i data-lucide="crosshair" class="w-3.5 h-3.5 text-accent"></i> Core Mechanics &amp; Coaching Cues
+            </h3>
+            <ul id="drawer-mechanics" class="space-y-2 text-sm text-slate-300">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+
+          <!-- Connected Nodes Chips -->
+          <div>
+            <h3 class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+              <i data-lucide="git-branch" class="w-3.5 h-3.5 text-accent"></i> Connected Nodes (Jump To)
+            </h3>
+            <div id="drawer-connections" class="flex flex-wrap gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </div>
+      </aside>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: COACH-VERIFIED AI KNOWLEDGE HUB (INTEGRATED LIVE NOTEBOOK)
+         ====================================================================== -->
+    <section id="view-aihub" class="hidden flex-1 max-w-[1500px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+      <!-- Top Featured Callout Banner: Proof of Concept vs. Final Integrated Build -->
+      <div class="bg-panel rounded-2xl border border-accent-soft p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 glow-accent">
+        <div class="space-y-2 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-accent-soft text-accent text-[11px] font-mono font-semibold uppercase tracking-wider">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Proof of Concept • Live AI Demo
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-void border border-panelborder text-[11px] font-mono text-slate-300">
+              <i data-lucide="layers" class="w-3 h-3 text-accent"></i>
+              Final App: 100% Natively Integrated
+            </span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">External Notebook Link (Proof of Concept Only)</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            For this concept showcase, the button on the right links out to our live public NotebookLM so you can test real, unscripted AI Q&amp;A across our 12 verified SBG documents right now (requires a Google login). <strong class="text-white">In the final website &amp; app, this entire AI Hub will be 100% built directly into the members' portal</strong> — zero external links, seamless SBG branding, and no Google account needed for members.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <a href="https://notebook.google.com/notebook/0ab5125d-8a23-4be1-86c1-ee6a9d84f56d" target="_blank" rel="noopener noreferrer"
+             class="px-4 py-2.5 rounded-xl bg-accent font-semibold text-xs sm:text-sm flex items-center gap-2 hover:opacity-90 transition-opacity shadow-lg">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>Test Live Proof of Concept ↗</span>
+          </a>
+          <button onclick="copyNotebookLink(this)" class="px-3.5 py-2.5 rounded-xl bg-void hover:bg-white/5 border border-panelborder text-xs sm:text-sm font-mono font-medium text-slate-200 flex items-center gap-1.5 transition-colors">
+            <i data-lucide="copy" class="w-4 h-4 text-accent"></i>
+            <span class="copy-label">Copy Link</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5" style="min-height: calc(100vh - 230px);">
+
+        <!-- Mobile Sources Toggle -->
+        <div class="lg:hidden flex items-center justify-between bg-panel p-3 rounded-xl border border-panelborder">
+          <div class="flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-accent"></i>
+            <span class="text-xs font-semibold">Verified Knowledge Base (<span id="mob-source-count">12</span> Active)</span>
+          </div>
+          <button onclick="toggleMobileSources()" class="text-xs font-mono font-semibold text-accent px-2.5 py-1 rounded-lg bg-accent-soft">
+            Toggle
+          </button>
+        </div>
+
+        <!-- Left Sidebar: Verified Knowledge Base — 12 Active Sources -->
+        <aside id="ai-sources-sidebar" class="hidden lg:flex lg:col-span-4 xl:col-span-3 flex-col bg-panel rounded-2xl border border-panelborder overflow-hidden max-h-[680px]">
+          <div class="p-4 border-b border-panelborder">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="font-bold text-white text-sm flex items-center gap-2">
+                <i data-lucide="book-marked" class="w-4 h-4 text-accent"></i> Verified Knowledge Base
+              </h2>
+              <span id="active-sources-badge" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-accent-soft text-accent">12 Active</span>
+            </div>
+            <p class="text-xs text-slate-400">Real sources loaded in our SBG Jiu-Jitsu Guide notebook.</p>
+          </div>
+
+          <div id="sources-list" class="flex-1 overflow-y-auto p-3 space-y-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="p-3.5 bg-void/70 border-t border-panelborder text-[11px] text-slate-400 flex items-start gap-2">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+            <span>Strictly grounded in SBG South Shields verified documents. Zero outside web noise.</span>
+          </div>
+        </aside>
+
+        <!-- Right Main Pane: Native Portal Preview Simulator -->
+        <div class="lg:col-span-8 xl:col-span-9 flex flex-col bg-panel rounded-2xl border border-panelborder overflow-hidden max-h-[680px]">
+
+          <!-- Chat Header -->
+          <div class="px-5 py-3.5 border-b border-panelborder flex flex-wrap items-center justify-between gap-2 bg-void/50">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-accent-soft border border-accent-soft flex items-center justify-center">
+                <i data-lucide="sparkles" class="w-4 h-4 text-accent"></i>
+              </div>
+              <div>
+                <h2 class="font-bold text-sm sm:text-base text-white">Final App Preview — Fully Integrated AI Hub</h2>
+                <p class="text-[11px] text-slate-400">How members will ask questions natively inside Project Artemis (no external apps)</p>
+              </div>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-mono font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              12 Verified Sources Linked
+            </div>
+          </div>
+
+          <!-- Chat Messages -->
+          <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 min-h-[300px]">
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-lg bg-accent-soft border border-accent-soft flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="bot" class="w-4 h-4 text-accent"></i>
+              </div>
+              <div class="bg-void border border-panelborder rounded-2xl rounded-tl-sm p-4 max-w-3xl text-sm text-slate-300 leading-relaxed space-y-2">
+                <p class="text-white font-semibold">Preview of the Final Fully Integrated SBG Knowledge Hub.</p>
+                <p>Click any starter prompt below to see how the finished website will answer directly inside the portal and link straight to the Star Map via <span class="text-accent font-mono text-xs">[Open on Star Map]</span> buttons. To test unscripted live AI today, use the <strong>Proof of Concept</strong> Notebook link above.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Starter Prompt Chips + Input -->
+          <div class="p-4 border-t border-panelborder bg-void/60 space-y-3">
+            <div class="flex flex-wrap gap-2">
+              <button onclick="askAI('How do I structure S&C alongside 3x/week BJJ for longevity?')" class="text-left text-xs px-3 py-1.5 rounded-lg bg-panel hover:bg-white/5 border border-panelborder text-slate-300 hover:text-white transition-colors">
+                🏋️ How do I structure S&amp;C alongside 3x/week BJJ for longevity?
+              </button>
+              <button onclick="askAI('Best hip & knee mobility routine for injury prevention?')" class="text-left text-xs px-3 py-1.5 rounded-lg bg-panel hover:bg-white/5 border border-panelborder text-slate-300 hover:text-white transition-colors">
+                ⚡ Best hip &amp; knee mobility routine for injury prevention?
+              </button>
+              <button onclick="askAI('I keep getting flattened in Half Guard — what concepts fix it?')" class="text-left text-xs px-3 py-1.5 rounded-lg bg-panel hover:bg-white/5 border border-panelborder text-slate-300 hover:text-white transition-colors">
+                🥋 I keep getting flattened in Half Guard — what concepts fix it?
+              </button>
+              <button onclick="askAI('Pre- & post-training nutrition and recovery basics?')" class="text-left text-xs px-3 py-1.5 rounded-lg bg-panel hover:bg-white/5 border border-panelborder text-slate-300 hover:text-white transition-colors">
+                🥗 Pre- &amp; post-training nutrition and recovery basics?
+              </button>
+            </div>
+
+            <form onsubmit="handleAIChatSubmit(event)" class="flex gap-2">
+              <input id="ai-chat-input" type="text" placeholder="Type a custom question or test a starter prompt..." class="flex-1 bg-panel border border-panelborder rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accent" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-accent font-semibold text-sm flex items-center gap-1.5 hover:opacity-90 shrink-0">
+                <span>Ask</span>
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: MEMBER PORTAL (CONCEPT SHOWCASE)
+         ====================================================================== -->
+    <section id="view-portal" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- Portal Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-panelborder">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-widest text-accent">SBG South Shields • One Tribe, One Vibe</span>
+          <h1 class="text-2xl font-bold text-white mt-0.5">Member Portal</h1>
+        </div>
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-panel border border-panelborder text-xs font-mono text-slate-300 self-start">
+          <span class="w-2 h-2 rounded-full bg-accent"></span>
+          <span>CONCEPT SHOWCASE • MEMBER VIEW</span>
+        </div>
+      </div>
+
+      <!-- Member Experience Dashboard -->
+      <div class="space-y-6">
+
+        <!-- Hero Welcome + Membership Status Card -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- New This Week Featured Video Card -->
+          <div class="lg:col-span-2 bg-panel rounded-2xl border border-panelborder p-6 flex flex-col justify-between space-y-4">
+            <div class="space-y-2.5">
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-accent-soft text-accent text-xs font-mono font-semibold">
+                <i data-lucide="flame" class="w-3.5 h-3.5"></i> NEW THIS WEEK
+              </div>
+              <h2 class="text-2xl font-bold text-white">Welcome back to the Tribe</h2>
+              <p class="text-sm text-slate-300 max-w-xl leading-relaxed">
+                This week’s featured breakdown: <strong class="text-white">Underhook Dogfight from Half Guard</strong>. Pair it with our live Coach-Verified AI Hub for S&amp;C, mobility, and recovery guidance.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button onclick="jumpToStarMapNode('underhook_dogfight')" class="px-4 py-2.5 rounded-xl bg-accent font-semibold text-xs sm:text-sm flex items-center gap-2 hover:opacity-90">
+                <i data-lucide="play" class="w-4 h-4"></i> Watch in Star Map
+              </button>
+              <button onclick="switchTab('aihub')" class="px-4 py-2.5 rounded-xl bg-void hover:bg-white/5 border border-accent-soft text-xs sm:text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-accent"></i> Open Coach AI Hub
+              </button>
+            </div>
+          </div>
+
+          <!-- Mock Membership Status Card -->
+          <div class="bg-panel rounded-2xl border border-panelborder p-6 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Active Membership</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ACTIVE</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">SBG Digital Hub</h3>
+              <p class="text-3xl font-mono font-bold text-accent mt-1">£10<span class="text-xs text-slate-400 font-sans font-normal">/mo</span></p>
+              <p class="text-xs text-slate-400 mt-2 flex items-center gap-1.5">
+                <i data-lucide="credit-card" class="w-3.5 h-3.5 text-slate-300"></i> Automated Billing • Cancel Anytime
+              </p>
+            </div>
+            <div class="pt-3 border-t border-panelborder flex items-center justify-end text-xs">
+              <span class="text-accent font-mono font-semibold">Manage →</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Positional Mastery Tracker (5 Core Positions) -->
+        <div class="bg-panel rounded-2xl border border-panelborder p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-mono font-semibold uppercase tracking-wider text-slate-300">Positional Mastery — Core 5</h3>
+            <button onclick="switchTab('starmap')" class="text-xs font-mono text-accent hover:underline">Open Full Star Map →</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div onclick="jumpToStarMapNode('closed_guard')" class="cursor-pointer bg-void hover:border-accent-soft border border-panelborder rounded-xl p-3.5 transition-all">
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-semibold text-white">Closed Guard</span>
+                <span class="font-mono text-accent">80%</span>
+              </div>
+              <div class="w-full h-1.5 bg-panel rounded-full overflow-hidden"><div class="h-full bg-accent" style="width:80%"></div></div>
+            </div>
+            <div onclick="jumpToStarMapNode('open_guard')" class="cursor-pointer bg-void hover:border-accent-soft border border-panelborder rounded-xl p-3.5 transition-all">
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-semibold text-white">Open Guard</span>
+                <span class="font-mono text-accent">55%</span>
+              </div>
+              <div class="w-full h-1.5 bg-panel rounded-full overflow-hidden"><div class="h-full bg-accent" style="width:55%"></div></div>
+            </div>
+            <div onclick="jumpToStarMapNode('half_guard')" class="cursor-pointer bg-void hover:border-accent-soft border border-panelborder rounded-xl p-3.5 transition-all">
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-semibold text-white">Half Guard</span>
+                <span class="font-mono text-accent">70%</span>
+              </div>
+              <div class="w-full h-1.5 bg-panel rounded-full overflow-hidden"><div class="h-full bg-accent" style="width:70%"></div></div>
+            </div>
+            <div onclick="jumpToStarMapNode('side_control')" class="cursor-pointer bg-void hover:border-accent-soft border border-panelborder rounded-xl p-3.5 transition-all">
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-semibold text-white">Side Control</span>
+                <span class="font-mono text-accent">45%</span>
+              </div>
+              <div class="w-full h-1.5 bg-panel rounded-full overflow-hidden"><div class="h-full bg-accent" style="width:45%"></div></div>
+            </div>
+            <div onclick="jumpToStarMapNode('mount')" class="cursor-pointer bg-void hover:border-accent-soft border border-panelborder rounded-xl p-3.5 transition-all">
+              <div class="flex justify-between items-center text-xs mb-2">
+                <span class="font-semibold text-white">Mount</span>
+                <span class="font-mono text-accent">60%</span>
+              </div>
+              <div class="w-full h-1.5 bg-panel rounded-full overflow-hidden"><div class="h-full bg-accent" style="width:60%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Planned Member Portal Modules (Concept Preview) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-panel rounded-2xl border border-panelborder p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent-soft flex items-center justify-center">
+                <i data-lucide="messages-square" class="w-4 h-4 text-accent"></i>
+              </div>
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-void border border-panelborder text-slate-400">Concept Phase 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-white">Tribe Forum &amp; Video Q&amp;A</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Dedicated Q&amp;A threads attached directly beneath every technique breakdown plus a private member discussion hub.
+            </p>
+          </div>
+
+          <div class="bg-panel rounded-2xl border border-panelborder p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent-soft flex items-center justify-center">
+                <i data-lucide="mail" class="w-4 h-4 text-accent"></i>
+              </div>
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-void border border-panelborder text-slate-400">Concept Phase 2</span>
+            </div>
+            <h3 class="text-sm font-bold text-white">Automated Weekly Drops</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Automated member onboarding sequences and weekly email alerts whenever new technique videos or S&amp;C guides go live.
+            </p>
+          </div>
+
+          <div class="bg-panel rounded-2xl border border-panelborder p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="w-9 h-9 rounded-xl bg-accent-soft border border-accent-soft flex items-center justify-center">
+                <i data-lucide="shield-check" class="w-4 h-4 text-accent"></i>
+              </div>
+              <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">In Concept</span>
+            </div>
+            <h3 class="text-sm font-bold text-white">Private Video Library &amp; Billing</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Members-only video streaming, clean subscription management, and a unified SBG South Shields brand experience on mobile and desktop.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       APPLICATION JAVASCRIPT
+       ======================================================================== -->
+  <script>
+    const LIVE_NOTEBOOK_URL = 'https://notebook.google.com/notebook/0ab5125d-8a23-4be1-86c1-ee6a9d84f56d';
+
+    /* ========================================================================
+       1. EASY YOUTUBE VIDEO CONFIGURATION
+       Paste any 11-character YouTube Video ID (or full YouTube URL) next to
+       a node key below to hardcode videos for your concept showcase.
+       ======================================================================== */
+    const VIDEO_CONFIG = {
+      // 5 Core Positions (Pre-loaded with public SBG videos for the showcase)
+      closed_guard: "QFkCNoQnbYY",        // Coach Alex Enlund — SBG South Shields (Closed Guard)
+      open_guard: "ssCJ5YQxavs",          // SBG PDX — BJJ Fundamentals: Attacking from Open Guard
+      half_guard: "HTbi8fY87k4",          // SBG PDX — Half Guard Principles
+      side_control: "UNJf8Ia-sdI",        // SBG PDX — Main Principles To Develop Unbeatable Side Control
+      mount: "RTMJDbZnFO0",               // SBG PDX — A Sure Way To Hold The Middle Mount
+      // 3 Universal SBG Concepts
+      base: "",
+      posture: "",
+      connection: "",
+      // 10 Linked Techniques & Transitions
+      hip_bump_sweep: "",
+      armbar_closed_guard: "WDIUeCp_6dY", // SBG PDX — How To Finish An Armbar From Closed Guard
+      scissor_sweep: "",
+      underhook_dogfight: "",
+      knee_cut_pass: "",
+      crossface_underhook: "",
+      elbow_knee_escape: "",
+      americana_keylock: "",
+      cross_collar_choke: "",
+      trap_and_roll: ""
+    };
+
+    /* ========================================================================
+       2. POSITIONAL STAR MAP DATA (18 NODES + RELATIONAL EDGES)
+       ======================================================================== */
+    const GRAPH_NODES = [
+      // 5 Core Positions
+      {
+        id: 'closed_guard', label: 'Closed Guard', type: 'Position', game: 'Bottom Game',
+        summary: 'Controlling posture and alignment from bottom with locked ankles to off-balance and attack.',
+        rx: -0.35, ry: -0.22,
+        mechanics: [
+          'Break posture first using knees-to-chest leg pull combined with collar/arm grips.',
+          'Stay off your flat back—create angles to expose sweeps and submissions.',
+          'Control inside space so the top player cannot establish elbows on your thighs.'
+        ]
+      },
+      {
+        id: 'open_guard', label: 'Open Guard', type: 'Position', game: 'Bottom Game',
+        summary: 'Dynamic distance management using feet, frames, and grips to prevent the passer from settling.',
+        rx: -0.35, ry: 0.22,
+        mechanics: [
+          'Maintain 3 points of contact (grips + feet on hips/biceps) to control distance.',
+          'Keep your knees aligned with your chest and never let your shoulders get pinned flat.',
+          'Off-balance constantly before they can establish a passing stance.'
+        ]
+      },
+      {
+        id: 'half_guard', label: 'Half Guard', type: 'Position', game: 'Bottom Game',
+        summary: 'Entangling one leg while fighting on your side for inside space, knee shield, and the underhook.',
+        rx: 0.0, ry: 0.30,
+        mechanics: [
+          'Stay strictly on your side—never flat on your back—to protect your neck and inside space.',
+          'Block the crossface first using a knee shield and forearm frames on the bicep/collar.',
+          'Win the deep underhook to come up to Dogfight or recover full Closed Guard.'
+        ]
+      },
+      {
+        id: 'side_control', label: 'Side Control', type: 'Position', game: 'Top Game',
+        summary: 'Dominant perpendicular top pin neutralizing hip mobility through chest pressure and crossface.',
+        rx: 0.35, ry: 0.16,
+        mechanics: [
+          'Drive heavy chest-to-chest pressure through their sternum while keeping hips low.',
+          'Turn their chin away with a tight crossface to kill their bridging and shrimping power.',
+          'Control the far underhook or hip to block their bottom knee from re-entering.'
+        ]
+      },
+      {
+        id: 'mount', label: 'Mount', type: 'Position', game: 'Top Game',
+        summary: 'Highest-control top position isolating the torso and elbows away from the ribs.',
+        rx: 0.35, ry: -0.24,
+        mechanics: [
+          'Sink your hips heavy with knees tight to their ribs to absorb bridging leverage.',
+          'Climb gradually into High Mount whenever their elbows separate from their torso.',
+          'Stay fluid with wide base posts—ride bridges rather than stiffening up.'
+        ]
+      },
+
+      // 3 Universal SBG Concepts
+      {
+        id: 'base', label: 'Base', type: 'Concept', game: 'Concepts',
+        summary: 'Your platform to absorb and project force in any direction—SBG Module 1.',
+        rx: 0.14, ry: -0.04,
+        mechanics: [
+          'Base is your ability to stay balanced under resistance; sweeps remove a post and tilt base.',
+          'Relaxed dead weight connected to the mat feels twice as heavy as tense squeezing.',
+          'Always establish solid base before attempting to pass, pin, or submit.'
+        ]
+      },
+      {
+        id: 'posture', label: 'Posture', type: 'Concept', game: 'Concepts',
+        summary: 'Spinal alignment and strong skeletal structure that generates power—SBG Module 2.',
+        rx: -0.02, ry: -0.24,
+        mechanics: [
+          'Keep head aligned over hips and elbows close to ribs to maximize structural strength.',
+          'Every submission and sweep begins by compromising your partner’s posture.',
+          'Strong posture lets you defend with minimal muscular fatigue.'
+        ]
+      },
+      {
+        id: 'connection', label: 'Connection', type: 'Concept', game: 'Concepts',
+        summary: 'Eliminating or managing space to control movement and transfer weight—SBG Module 3.',
+        rx: -0.04, ry: 0.04,
+        mechanics: [
+          'Offense removes space to create tight connection; defense uses skeletal frames to create space.',
+          'Connect chest-to-chest or hip-to-hip so your opponent cannot move independently.',
+          'Good connection lets you feel their weight shifts before they finish a movement.'
+        ]
+      },
+
+      // 10 Linked Techniques & Transitions
+      {
+        id: 'hip_bump_sweep', label: 'Hip Bump Sweep', type: 'Technique', game: 'Bottom Game',
+        summary: 'Explosive Closed Guard sweep punishing an upright, leaning-back opponent.',
+        rx: -0.52, ry: -0.34,
+        mechanics: [
+          'Wait for their posture to sit back, then post on your hand and sit up tall into their chest.',
+          'Trap their posting elbow tight to your ribs so they cannot base out.',
+          'Drive hips high and twist straight through into Top Mount.'
+        ]
+      },
+      {
+        id: 'armbar_closed_guard', label: 'Armbar from Closed Guard', type: 'Technique', game: 'Bottom Game',
+        summary: 'High-percentage elbow hyperextension isolating one arm across the centerline.',
+        rx: -0.22, ry: -0.38,
+        mechanics: [
+          'Break posture and control the cross-grip sleeve and tricep to drag the arm across.',
+          'Climb your leg high up their back and pivot 90 degrees so your hips are tight to their shoulder.',
+          'Pinch knees tightly, keep their thumb pointing up, and lift your hips smoothly.'
+        ]
+      },
+      {
+        id: 'scissor_sweep', label: 'Scissor Sweep', type: 'Technique', game: 'Bottom Game',
+        summary: 'Classic angle-based Closed Guard sweep when the opponent drives forward.',
+        rx: -0.54, ry: -0.14,
+        mechanics: [
+          'Hip escape slightly to get on your side and slide your top shin diagonally across their chest.',
+          'Load their weight forward over your knee using a strong collar and sleeve grip.',
+          'Chop the bottom leg back while scissoring the top leg through to finish in Mount.'
+        ]
+      },
+      {
+        id: 'underhook_dogfight', label: 'Underhook Dogfight', type: 'Technique', game: 'Bottom Game',
+        summary: 'Coming up from Half Guard with a deep underhook to finish the knee-tap sweep.',
+        rx: 0.14, ry: 0.44,
+        mechanics: [
+          'Shoot your underhook deep around their waist/far hip while tucking your head to their chest.',
+          'Build up to your knees (Dogfight) while keeping their trapped leg hooked.',
+          'Reach across for the far knee tap and drive forward at a 45-degree angle.'
+        ]
+      },
+      {
+        id: 'knee_cut_pass', label: 'Knee Cut Pass', type: 'Technique', game: 'Top Game',
+        summary: 'High-percentage top pass slicing diagonally across the thigh into Side Control.',
+        rx: -0.18, ry: 0.16,
+        mechanics: [
+          'Pin their outside hip and win the far underhook before dropping your knee to the mat.',
+          'Keep your head low on the far side to block their underhook recovery.',
+          'Slide your shin cleanly past their thigh and settle immediately into chest-to-chest Side Control.'
+        ]
+      },
+      {
+        id: 'crossface_underhook', label: 'Crossface & Underhook', type: 'Technique', game: 'Top Game',
+        summary: 'Locking down Side Control by turning the chin away and elevating the far elbow.',
+        rx: 0.52, ry: 0.08,
+        mechanics: [
+          'Cup the far armpit and drive your shoulder cleanly into their jawline.',
+          'Walk their far elbow above shoulder height with your underhook to kill their frames.',
+          'Keep your weight off your knees briefly to maximize downward chest pressure.'
+        ]
+      },
+      {
+        id: 'elbow_knee_escape', label: 'Elbow-Knee Escape', type: 'Technique', game: 'Bottom Game',
+        summary: 'Foundational Side Control & Mount escape using frames and hip escapes to recover guard.',
+        rx: 0.28, ry: 0.34,
+        mechanics: [
+          'Build a solid neck frame and hip frame before attempting to move your hips.',
+          'Bridge into them to create a reaction, then shrimp away and slide your bottom knee inside.',
+          'Recover cleanly into Half Guard or Closed Guard without rushing.'
+        ]
+      },
+      {
+        id: 'americana_keylock', label: 'Americana / Keylock', type: 'Technique', game: 'Top Game',
+        summary: 'Shoulder lock from Side Control or Mount pinning the wrist to the mat.',
+        rx: 0.52, ry: 0.28,
+        mechanics: [
+          'Use a thumbless monkey grip to pin their wrist flat to the mat near their ear.',
+          'Slide your other arm under their elbow and grab your own wrist tightly.',
+          'Drag their elbow down toward their ribs while lifting their elbow slightly off the mat.'
+        ]
+      },
+      {
+        id: 'cross_collar_choke', label: 'Cross Collar Choke', type: 'Technique', game: 'Top Game',
+        summary: 'High-percentage lapel strangle from Mount or Closed Guard using deep wrist alignment.',
+        rx: 0.50, ry: -0.34,
+        mechanics: [
+          'Climb the first hand thumb-in deep behind the collar tag—shallow grips fail.',
+          'Bring your elbows down to your ribs and rotate wrists inward rather than flaring elbows wide.',
+          'Drop your chest weight forward smoothly to finish without losing Mount base.'
+        ]
+      },
+      {
+        id: 'trap_and_roll', label: 'Trap & Roll Escape', type: 'Technique', game: 'Bottom Game',
+        summary: 'Primary Mount escape (Upa) trapping one arm and foot to reverse into Closed Guard.',
+        rx: 0.18, ry: -0.38,
+        mechanics: [
+          'Trap their arm tight to your chest and hook the same-side ankle so they cannot post.',
+          'Drive your hips explosively toward the ceiling before rolling over your shoulder.',
+          'Immediately establish posture inside their Closed Guard once you land on top.'
+        ]
+      }
+    ];
+
+    const GRAPH_EDGES = [
+      // Core Positional Flow
+      { source: 'closed_guard', target: 'open_guard' },
+      { source: 'open_guard', target: 'half_guard' },
+      { source: 'half_guard', target: 'closed_guard' },
+      { source: 'half_guard', target: 'side_control' },
+      { source: 'side_control', target: 'mount' },
+      { source: 'open_guard', target: 'side_control' },
+
+      // Concept Links
+      { source: 'posture', target: 'closed_guard' },
+      { source: 'posture', target: 'mount' },
+      { source: 'base', target: 'side_control' },
+      { source: 'base', target: 'mount' },
+      { source: 'connection', target: 'open_guard' },
+      { source: 'connection', target: 'half_guard' },
+      { source: 'connection', target: 'side_control' },
+      { source: 'posture', target: 'connection' },
+      { source: 'base', target: 'connection' },
+
+      // Technique Links
+      { source: 'closed_guard', target: 'hip_bump_sweep' },
+      { source: 'closed_guard', target: 'armbar_closed_guard' },
+      { source: 'closed_guard', target: 'scissor_sweep' },
+      { source: 'hip_bump_sweep', target: 'mount' },
+      { source: 'scissor_sweep', target: 'mount' },
+      { source: 'open_guard', target: 'knee_cut_pass' },
+      { source: 'knee_cut_pass', target: 'side_control' },
+      { source: 'half_guard', target: 'underhook_dogfight' },
+      { source: 'underhook_dogfight', target: 'connection' },
+      { source: 'side_control', target: 'crossface_underhook' },
+      { source: 'side_control', target: 'americana_keylock' },
+      { source: 'side_control', target: 'elbow_knee_escape' },
+      { source: 'elbow_knee_escape', target: 'half_guard' },
+      { source: 'mount', target: 'cross_collar_choke' },
+      { source: 'mount', target: 'trap_and_roll' },
+      { source: 'trap_and_roll', target: 'closed_guard' },
+      { source: 'mount', target: 'americana_keylock' }
+    ];
+
+    /* ========================================================================
+       3. VERIFIED KNOWLEDGE BASE — 12 REAL SOURCES FROM SBG JIU-JITSU GUIDE
+       ======================================================================== */
+    const VERIFIED_SOURCE_GROUPS = [
+      {
+        group: 'Core SBG Modules',
+        items: [
+          { id: 's1', title: 'BJJ Module 1 - Base', active: true },
+          { id: 's2', title: 'Module 2 - Redefining Posture', active: true },
+          { id: 's3', title: 'Module 3 - Connection', active: true },
+          { id: 's4', title: 'Module 4 - Efficient Pressure', active: true },
+          { id: 's5', title: 'BJJ Module 5 - Possibilities', active: true },
+          { id: 's6', title: 'Module 6 - Core Movements', active: true }
+        ]
+      },
+      {
+        group: 'S&C, Mobility & Lifestyle',
+        items: [
+          { id: 's7', title: 'Strength & Conditioning Philosophy for the BJJ Practitioner', active: true },
+          { id: 's8', title: 'Nutrition & Lifestyle for the Jiu-Jitsu Practitioner', active: true }
+        ]
+      },
+      {
+        group: 'Gym Guides',
+        items: [
+          { id: 's9', title: 'SBG South Shields: Weekly Position Guide for Beginners', active: true },
+          { id: 's10', title: 'SBG Training Guide', active: true },
+          { id: 's11', title: "A Beginner's Guide to BJJ Rules & Context", active: true },
+          { id: 's12', title: 'SBG NotebookLM Introduction', active: true }
+        ]
+      }
+    ];
+
+    /* ========================================================================
+       4. APP STATE
+       ======================================================================== */
+    let currentTab = 'starmap';
+    let graphFilter = 'All';
+    let graphSearchQuery = '';
+    let selectedNodeId = null;
+    let hoveredNodeId = null;
+
+    let canvas, ctx;
+    let width = 800, height = 600;
+    let camera = { x: 0, y: 0, zoom: 1 };
+    let draggingNode = null;
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let dragMoved = false;
+    let nodesState = [];
+
+    /* ========================================================================
+       5. INIT
+       ======================================================================== */
+    window.onload = function () {
+      lucide.createIcons();
+      initStarMap();
+      renderSourcesList();
+      switchTab('starmap');
+    };
+
+    /* ========================================================================
+       6. ACCENT SWITCHER & TAB NAVIGATION
+       ======================================================================== */
+    function setAccentTheme(theme) {
+      if (theme === 'gold') {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', theme);
+      }
+
+      ['gold', 'crimson', 'steel'].forEach(t => {
+        const dot = document.getElementById('dot-' + t);
+        if (!dot) return;
+        if (t === theme) {
+          dot.classList.add('ring-2', 'ring-white/80', 'opacity-100');
+          dot.classList.remove('opacity-70');
+        } else {
+          dot.classList.remove('ring-2', 'ring-white/80');
+          dot.classList.add('opacity-70');
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['starmap', 'aihub', 'portal'].forEach(t => {
+        const view = document.getElementById('view-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        const mobBtn = document.getElementById('mob-tab-btn-' + t);
+        if (t === tab) {
+          view.classList.remove('hidden');
+          btn.classList.add('bg-accent', 'shadow-sm');
+          btn.classList.remove('text-slate-400', 'hover:text-white');
+          mobBtn.classList.add('bg-accent');
+          mobBtn.classList.remove('text-slate-400', 'bg-panel');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.remove('bg-accent', 'shadow-sm');
+          btn.classList.add('text-slate-400', 'hover:text-white');
+          mobBtn.classList.remove('bg-accent');
+          mobBtn.classList.add('text-slate-400', 'bg-panel');
+        }
+      });
+      if (tab === 'starmap') resizeCanvas();
+      lucide.createIcons();
+    }
+
+    /* ========================================================================
+       7. STAR MAP CANVAS ENGINE
+       ======================================================================== */
+    function initStarMap() {
+      canvas = document.getElementById('star-map-canvas');
+      ctx = canvas.getContext('2d');
+
+      nodesState = GRAPH_NODES.map(n => ({
+        ...n,
+        x: n.rx * 680,
+        y: n.ry * 520,
+        targetX: n.rx * 680,
+        targetY: n.ry * 520,
+        radius: n.type === 'Position' ? 24 : (n.type === 'Concept' ? 17 : 11)
+      }));
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+      canvas.addEventListener('wheel', onWheel, { passive: false });
+
+      canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+      canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+      canvas.addEventListener('touchend', onTouchEnd);
+
+      requestAnimationFrame(animateGraph);
+    }
+
+    function resizeCanvas() {
+      const container = document.getElementById('graph-container');
+      if (!container || !canvas) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (width < 640 && camera.zoom === 1) {
+        camera.zoom = 0.62;
+      }
+    }
+
+    function getVisibleNodes() {
+      return nodesState.filter(n => {
+        if (graphFilter === 'Core Positions' && n.type !== 'Position') return false;
+        if (graphFilter === 'Top Game' && n.game !== 'Top Game') return false;
+        if (graphFilter === 'Bottom Game' && n.game !== 'Bottom Game') return false;
+        if (graphFilter === 'Concepts' && n.type !== 'Concept') return false;
+        if (graphSearchQuery && !n.label.toLowerCase().includes(graphSearchQuery)) return false;
+        return true;
+      });
+    }
+
+    function onGraphSearch(val) {
+      graphSearchQuery = val.trim().toLowerCase();
+    }
+
+    function setGraphFilter(filter) {
+      graphFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.classList.add('bg-accent', 'font-semibold');
+          btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
+        } else {
+          btn.classList.remove('bg-accent', 'font-semibold');
+          btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-white/5');
+        }
+      });
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - width / 2 - camera.x) / camera.zoom,
+        y: (sy - height / 2 - camera.y) / camera.zoom
+      };
+    }
+
+    function findNodeAt(wx, wy) {
+      const visible = getVisibleNodes();
+      for (let i = visible.length - 1; i >= 0; i--) {
+        const n = visible[i];
+        const dx = wx - n.x;
+        const dy = wy - n.y;
+        const hitR = n.radius + 10;
+        if (dx * dx + dy * dy <= hitR * hitR) return n;
+      }
+      return null;
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function onPointerDown(e) {
+      const pos = getPointerPos(e);
+      const world = screenToWorld(pos.x, pos.y);
+      const hit = findNodeAt(world.x, world.y);
+      dragMoved = false;
+      if (hit) {
+        draggingNode = hit;
+      } else {
+        isPanning = true;
+        panStart = { x: pos.x - camera.x, y: pos.y - camera.y };
+      }
+    }
+
+    function onPointerMove(e) {
+      if (currentTab !== 'starmap') return;
+      const pos = getPointerPos(e);
+      const world = screenToWorld(pos.x, pos.y);
+      if (draggingNode) {
+        draggingNode.x = world.x;
+        draggingNode.y = world.y;
+        draggingNode.targetX = world.x;
+        draggingNode.targetY = world.y;
+        dragMoved = true;
+        return;
+      }
+      if (isPanning) {
+        camera.x = pos.x - panStart.x;
+        camera.y = pos.y - panStart.y;
+        dragMoved = true;
+        return;
+      }
+      const hit = findNodeAt(world.x, world.y);
+      hoveredNodeId = hit ? hit.id : null;
+      canvas.style.cursor = hit ? 'pointer' : 'grab';
+    }
+
+    function onPointerUp() {
+      if (draggingNode && !dragMoved) openNodeDrawer(draggingNode.id);
+      draggingNode = null;
+      isPanning = false;
+    }
+
+    function onTouchStart(e) {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      const pos = { x: t.clientX - rect.left, y: t.clientY - rect.top };
+      const world = screenToWorld(pos.x, pos.y);
+      const hit = findNodeAt(world.x, world.y);
+      dragMoved = false;
+      if (hit) draggingNode = hit;
+      else {
+        isPanning = true;
+        panStart = { x: pos.x - camera.x, y: pos.y - camera.y };
+      }
+    }
+
+    function onTouchMove(e) {
+      if (e.touches.length !== 1) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      const pos = { x: t.clientX - rect.left, y: t.clientY - rect.top };
+      const world = screenToWorld(pos.x, pos.y);
+      if (draggingNode) {
+        draggingNode.x = world.x; draggingNode.y = world.y;
+        draggingNode.targetX = world.x; draggingNode.targetY = world.y;
+        dragMoved = true;
+      } else if (isPanning) {
+        camera.x = pos.x - panStart.x;
+        camera.y = pos.y - panStart.y;
+        dragMoved = true;
+      }
+    }
+
+    function onTouchEnd() {
+      if (draggingNode && !dragMoved) openNodeDrawer(draggingNode.id);
+      draggingNode = null;
+      isPanning = false;
+    }
+
+    function onWheel(e) {
+      e.preventDefault();
+      zoomGraph(e.deltaY < 0 ? 1.08 : 0.92);
+    }
+
+    function zoomGraph(factor) {
+      camera.zoom = Math.max(0.45, Math.min(2.2, camera.zoom * factor));
+    }
+
+    function resetGraphView() {
+      camera.x = 0;
+      camera.y = 0;
+      camera.zoom = width < 640 ? 0.62 : 1;
+      nodesState.forEach(n => {
+        n.targetX = n.rx * 680;
+        n.targetY = n.ry * 520;
+      });
+    }
+
+    function getAccentColor() {
+      return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#d4a843';
+    }
+
+    function getConnectedIds(nodeId) {
+      const set = new Set([nodeId]);
+      GRAPH_EDGES.forEach(e => {
+        if (e.source === nodeId) set.add(e.target);
+        if (e.target === nodeId) set.add(e.source);
+      });
+      return set;
+    }
+
+    function animateGraph() {
+      if (currentTab === 'starmap' && ctx) {
+        nodesState.forEach(n => {
+          if (n !== draggingNode) {
+            n.x += (n.targetX - n.x) * 0.09;
+            n.y += (n.targetY - n.y) * 0.09;
+          }
+        });
+        drawGraph();
+      }
+      requestAnimationFrame(animateGraph);
+    }
+
+    function drawGraph() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.translate(width / 2 + camera.x, height / 2 + camera.y);
+      ctx.scale(camera.zoom, camera.zoom);
+
+      // Subtle Orbital Rings in Background
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+      ctx.lineWidth = 1;
+      [180, 320, 460].forEach(r => {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      const accent = getAccentColor();
+      const visibleNodes = getVisibleNodes();
+      const visibleIds = new Set(visibleNodes.map(n => n.id));
+      const activeFocusId = hoveredNodeId || selectedNodeId;
+      const connectedSet = activeFocusId ? getConnectedIds(activeFocusId) : null;
+
+      // Edges
+      GRAPH_EDGES.forEach(edge => {
+        if (!visibleIds.has(edge.source) || !visibleIds.has(edge.target)) return;
+        const s = nodesState.find(n => n.id === edge.source);
+        const t = nodesState.find(n => n.id === edge.target);
+        if (!s || !t) return;
+
+        const isHighlighted = activeFocusId && (edge.source === activeFocusId || edge.target === activeFocusId);
+        const isDimmed = activeFocusId && !isHighlighted;
+
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(t.x, t.y);
+        ctx.strokeStyle = isHighlighted ? accent : (isDimmed ? 'rgba(148,163,184,0.08)' : 'rgba(148,163,184,0.22)');
+        ctx.lineWidth = isHighlighted ? 2.2 : 1.2;
+        ctx.stroke();
+      });
+
+      // Nodes
+      visibleNodes.forEach(n => {
+        const isSelected = n.id === selectedNodeId;
+        const isHovered = n.id === hoveredNodeId;
+        const isDimmed = connectedSet && !connectedSet.has(n.id);
+
+        ctx.save();
+        ctx.globalAlpha = isDimmed ? 0.22 : 1;
+
+        if (n.type === 'Position') {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius + (isSelected || isHovered ? 7 : 4), 0, Math.PI * 2);
+          ctx.fillStyle = isSelected || isHovered ? accent + '33' : accent + '18';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+          ctx.fillStyle = '#13161c';
+          ctx.fill();
+          ctx.lineWidth = isSelected || isHovered ? 3 : 2;
+          ctx.strokeStyle = accent;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = accent;
+          ctx.fill();
+        } else if (n.type === 'Concept') {
+          ctx.save();
+          ctx.translate(n.x, n.y);
+          ctx.rotate(Math.PI / 4);
+          const s = n.radius * 1.35;
+          ctx.fillStyle = '#13161c';
+          ctx.strokeStyle = isSelected || isHovered ? accent : '#94a3b8';
+          ctx.lineWidth = isSelected || isHovered ? 2.5 : 1.5;
+          ctx.fillRect(-s / 2, -s / 2, s, s);
+          ctx.strokeRect(-s / 2, -s / 2, s, s);
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+          ctx.fillStyle = isSelected || isHovered ? accent : '#1e293b';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = isSelected || isHovered ? '#ffffff' : '#475569';
+          ctx.stroke();
+        }
+
+        ctx.font = n.type === 'Position'
+          ? '700 12.5px "Inter", sans-serif'
+          : (n.type === 'Concept' ? '600 11px "JetBrains Mono", monospace' : '500 11px "Inter", sans-serif');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = isSelected || isHovered ? '#ffffff' : (n.type === 'Position' ? '#f8fafc' : '#cbd5e1');
+        ctx.fillText(n.label, n.x, n.y + n.radius + 9);
+
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    /* ========================================================================
+       8. NODE DETAIL DRAWER + LIVE YOUTUBE PARSER
+       ======================================================================== */
+    function openNodeDrawer(nodeId) {
+      const node = GRAPH_NODES.find(n => n.id === nodeId);
+      if (!node) return;
+      selectedNodeId = nodeId;
+
+      document.getElementById('drawer-title').textContent = node.label;
+      document.getElementById('drawer-category').textContent = node.type;
+      document.getElementById('drawer-summary').textContent = node.summary;
+
+      renderDrawerVideo(nodeId);
+
+      document.getElementById('drawer-mechanics').innerHTML = node.mechanics.map(m => `
+        <li class="flex items-start gap-2.5 bg-void/70 p-3 rounded-xl border border-panelborder">
+          <i data-lucide="check" class="w-4 h-4 text-accent shrink-0 mt-0.5"></i>
+          <span>${m}</span>
+        </li>
+      `).join('');
+
+      const connectedIds = Array.from(getConnectedIds(nodeId)).filter(id => id !== nodeId);
+      document.getElementById('drawer-connections').innerHTML = connectedIds.map(cid => {
+        const cn = GRAPH_NODES.find(n => n.id === cid);
+        if (!cn) return '';
+        return `
+          <button onclick="openNodeDrawer('${cn.id}')" class="px-2.5 py-1.5 rounded-lg bg-void hover:bg-white/5 border border-panelborder hover:border-accent-soft text-xs font-medium text-slate-200 transition-all flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+            ${cn.label}
+          </button>
+        `;
+      }).join('');
+
+      const drawer = document.getElementById('node-drawer');
+      const backdrop = document.getElementById('node-drawer-backdrop');
+      drawer.classList.remove('translate-y-full', 'lg:translate-x-full');
+      backdrop.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeNodeDrawer() {
+      document.getElementById('node-drawer').classList.add('translate-y-full', 'lg:translate-x-full');
+      document.getElementById('node-drawer-backdrop').classList.add('hidden');
+      selectedNodeId = null;
+    }
+
+    function jumpToStarMapNode(nodeId) {
+      switchTab('starmap');
+      setGraphFilter('All');
+      document.getElementById('graph-search').value = '';
+      graphSearchQuery = '';
+      setTimeout(() => openNodeDrawer(nodeId), 120);
+    }
+
+    function extractYouTubeId(input) {
+      if (!input) return '';
+      const trimmed = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      const match = trimmed.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return match ? match[1] : '';
+    }
+
+    function getSavedVideoId(nodeId) {
+      return extractYouTubeId(VIDEO_CONFIG[nodeId] || '');
+    }
+
+    function renderDrawerVideo(nodeId) {
+      const container = document.getElementById('drawer-video-container');
+      const ytId = getSavedVideoId(nodeId);
+
+      if (ytId) {
+        container.innerHTML = `
+          <iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytId}?rel=0"
+            title="Technique Video" frameborder="0"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen></iframe>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="text-center p-5 space-y-2">
+            <div class="w-11 h-11 rounded-full bg-panel border border-panelborder flex items-center justify-center mx-auto">
+              <i data-lucide="video" class="w-5 h-5 text-slate-400"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-200">Coach Breakdown Slot</p>
+            <p class="text-[11px] text-slate-500">Ready for SBG South Shields video upload.</p>
+          </div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    /* ========================================================================
+       9. COACH-VERIFIED AI KNOWLEDGE HUB (LIVE LINK + SIMULATOR)
+       ======================================================================== */
+    function copyNotebookLink(btn) {
+      const tempInput = document.createElement('input');
+      tempInput.value = LIVE_NOTEBOOK_URL;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        const label = btn.querySelector('.copy-label');
+        if (label) {
+          label.textContent = 'Copied!';
+          setTimeout(() => { label.textContent = 'Copy Link'; }, 2000);
+        }
+      } catch (err) {
+        // Silent fallback
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function getActiveSourceCount() {
+      return VERIFIED_SOURCE_GROUPS.reduce((sum, g) => sum + g.items.filter(i => i.active).length, 0);
+    }
+
+    function renderSourcesList() {
+      const container = document.getElementById('sources-list');
+      const activeCount = getActiveSourceCount();
+      document.getElementById('active-sources-badge').textContent = `${activeCount} Active`;
+      document.getElementById('mob-source-count').textContent = activeCount;
+
+      container.innerHTML = VERIFIED_SOURCE_GROUPS.map(group => `
+        <div class="space-y-1.5">
+          <h3 class="text-[10px] font-mono font-bold uppercase tracking-wider text-accent px-1">${group.group}</h3>
+          ${group.items.map(src => `
+            <label class="block p-2.5 rounded-xl bg-void/70 border ${src.active ? 'border-panelborder' : 'border-panelborder/40 opacity-50'} cursor-pointer transition-all hover:border-accent-soft">
+              <div class="flex items-start gap-2">
+                <input type="checkbox" ${src.active ? 'checked' : ''} onchange="toggleSource('${src.id}')" class="mt-0.5 rounded cursor-pointer accent-amber-500" />
+                <span class="text-xs font-medium text-slate-200 leading-snug">${src.title}</span>
+              </div>
+            </label>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function toggleSource(id) {
+      VERIFIED_SOURCE_GROUPS.forEach(g => {
+        const item = g.items.find(i => i.id === id);
+        if (item) item.active = !item.active;
+      });
+      renderSourcesList();
+    }
+
+    function toggleMobileSources() {
+      const sb = document.getElementById('ai-sources-sidebar');
+      sb.classList.toggle('hidden');
+      sb.classList.toggle('flex');
+    }
+
+    function handleAIChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('ai-chat-input');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      askAI(q);
+    }
+
+    function askAI(question) {
+      const chat = document.getElementById('ai-chat-messages');
+
+      // User Bubble
+      chat.innerHTML += `
+        <div class="flex justify-end">
+          <div class="bg-accent-soft border border-accent-soft text-white rounded-2xl rounded-tr-sm px-4 py-2.5 max-w-xl text-sm">
+            ${question}
+          </div>
+        </div>
+      `;
+      chat.scrollTop = chat.scrollHeight;
+
+      const respData = buildRAGResponse(question);
+      const msgId = 'ai-msg-' + Date.now();
+      const citId = 'ai-cit-' + Date.now();
+
+      chat.innerHTML += `
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-accent-soft border border-accent-soft flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="bot" class="w-4 h-4 text-accent"></i>
+          </div>
+          <div class="bg-void border border-panelborder rounded-2xl rounded-tl-sm p-4 max-w-3xl text-sm text-slate-300 leading-relaxed">
+            <div id="${msgId}"></div>
+            <div id="${citId}" class="hidden flex flex-wrap gap-2 pt-3 mt-3 border-t border-panelborder"></div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+      chat.scrollTop = chat.scrollHeight;
+
+      // Crisp word-by-word streaming simulation
+      const targetEl = document.getElementById(msgId);
+      const citEl = document.getElementById(citId);
+      const words = respData.text.split(' ');
+      let i = 0;
+
+      const interval = setInterval(() => {
+        if (i < words.length) {
+          targetEl.innerHTML = words.slice(0, i + 1).join(' ') + '<span class="stream-cursor"></span>';
+          i += 2;
+          chat.scrollTop = chat.scrollHeight;
+        } else {
+          clearInterval(interval);
+          targetEl.innerHTML = respData.text;
+          if (respData.citations.length) {
+            citEl.classList.remove('hidden');
+            citEl.innerHTML = respData.citations.map(c => {
+              if (c.type === 'map') {
+                return `<button onclick="jumpToStarMapNode('${c.nodeId}')" class="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-lg bg-accent-soft hover:opacity-90 border border-accent-soft text-accent flex items-center gap-1.5 transition-opacity"><i data-lucide="orbit" class="w-3 h-3"></i> [Open on Star Map: ${c.label}]</button>`;
+              }
+              if (c.type === 'live') {
+                return `<a href="${LIVE_NOTEBOOK_URL}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-lg bg-accent text-[#0a0b0e] flex items-center gap-1.5 hover:opacity-90"><i data-lucide="external-link" class="w-3 h-3"></i> Open Live AI Notebook ↗</a>`;
+              }
+              return `<span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-panel border border-panelborder text-slate-300">📄 ${c.label}</span>`;
+            }).join('');
+            lucide.createIcons();
+            chat.scrollTop = chat.scrollHeight;
+          }
+        }
+      }, 28);
+    }
+
+    function buildRAGResponse(q) {
+      const lower = q.toLowerCase();
+      const activeCount = getActiveSourceCount();
+
+      if (activeCount === 0) {
+        return {
+          text: 'No verified sources are currently enabled. Toggle at least one source in the left panel or launch our live notebook directly.',
+          citations: [{ type: 'live' }]
+        };
+      }
+
+      if (lower.includes('s&c') || lower.includes('longevity') || lower.includes('strength')) {
+        return {
+          text: '<strong>Structuring S&amp;C Alongside 3x/Week BJJ for Longevity:</strong><br><br>• <strong>2x/Week Full-Body Minimum Effective Dose:</strong> Focus on 40–45 minute sessions covering 1 Hinge (Trap-Bar Deadlift/RDL), 1 Single-Leg (Split Squat), 1 Pull (Row/Pull-up), and 1 Loaded Carry.<br>• <strong>Protect Mat Recovery:</strong> Leave 2 reps in reserve (RIR 2) so heavy lifting builds joint resilience without draining your nervous system before live sparring.<br>• <strong>Prioritize Posture &amp; Core Bracing:</strong> Strong spinal alignment off the mat translates directly into better BJJ structure.',
+          citations: [
+            { type: 'source', label: 'Strength & Conditioning Philosophy for the BJJ Practitioner' },
+            { type: 'source', label: 'SBG Training Guide' },
+            { type: 'map', nodeId: 'posture', label: 'Posture' }
+          ]
+        };
+      }
+
+      if (lower.includes('mobility') || lower.includes('injury') || lower.includes('knee') || lower.includes('hip')) {
+        return {
+          text: '<strong>Hip &amp; Knee Mobility Routine for Injury Prevention:</strong><br><br>• <strong>90/90 Hip Switches (2 min):</strong> Opens internal/external hip rotation so your lower back and knees don’t absorb torque during guard retention.<br>• <strong>Knee-Over-Toe Alignment:</strong> Keep knees tracking over toes in Half Guard and Open Guard—avoid inward knee collapse under heavy passes.<br>• <strong>Core Movements Warm-Up:</strong> Pair hip escapes, bridges, and technical stand-ups before live rounds to prime connective tissue.',
+          citations: [
+            { type: 'source', label: 'Strength & Conditioning Philosophy for the BJJ Practitioner' },
+            { type: 'source', label: 'Module 6 - Core Movements' },
+            { type: 'map', nodeId: 'open_guard', label: 'Open Guard' }
+          ]
+        };
+      }
+
+      if (lower.includes('flattened') || lower.includes('half guard')) {
+        return {
+          text: '<strong>Fixing Getting Flattened in Half Guard:</strong><br><br>• <strong>Address Connection &amp; Frames First:</strong> Never reach for the underhook while flat on your back—frame their bicep and neck to stop the crossface.<br>• <strong>Re-Establish Base &amp; Angle:</strong> Use your feet to bridge slightly, hip-escape back onto your side, and wedge your knee shield cleanly.<br>• <strong>Win the Underhook:</strong> Once on your side, shoot the deep underhook and build up into the Underhook Dogfight.',
+          citations: [
+            { type: 'source', label: 'Module 3 - Connection' },
+            { type: 'source', label: 'BJJ Module 1 - Base' },
+            { type: 'map', nodeId: 'half_guard', label: 'Half Guard' },
+            { type: 'map', nodeId: 'underhook_dogfight', label: 'Underhook Dogfight' }
+          ]
+        };
+      }
+
+      if (lower.includes('nutrition') || lower.includes('recovery') || lower.includes('diet')) {
+        return {
+          text: '<strong>Pre- &amp; Post-Training Nutrition &amp; Recovery Basics:</strong><br><br>• <strong>Pre-Training (60–90 min prior):</strong> Easily digestible carbohydrates plus light protein and electrolytes so you have sustained mat energy without feeling heavy.<br>• <strong>Post-Training:</strong> Prioritize hydration with sodium/electrolytes, 30–40g of quality protein, and whole-food carbs to replenish glycogen.<br>• <strong>Sleep as the #1 Multiplier:</strong> Aim for 7.5–8+ hours of consistent sleep to support tissue repair and skill retention.',
+          citations: [
+            { type: 'source', label: 'Nutrition & Lifestyle for the Jiu-Jitsu Practitioner' },
+            { type: 'source', label: 'SBG Training Guide' }
+          ]
+        };
+      }
+
+      return {
+        text: 'This chat box is a preview of the <strong>final fully integrated AI Hub</strong> that will live natively inside the finished website. To test live, unscripted AI Q&amp;A across all <strong>12 verified SBG South Shields documents</strong> right now, open our Proof of Concept notebook below:',
+        citations: [
+          { type: 'live' },
+          { type: 'map', nodeId: 'base', label: 'Base' }
+        ]
+      };
+    }
+  </script>
+</body>
+</html>
